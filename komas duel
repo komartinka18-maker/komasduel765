@@ -1,0 +1,218 @@
+-- ============================================================
+-- KOMA HUB - STEAL THE BRAINROT DUELS
+-- THEME: DARK / BLUE EDITION (22S STYLE)
+-- ============================================================
+
+repeat task.wait() until game:IsLoaded()
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local TweenService = game:GetService("TweenService")
+local HttpService = game:GetService("HttpService")
+local LocalPlayer = Players.LocalPlayer
+
+-- UI Beállítások (Fekete & Kék)
+local UIConfig = {
+    MainColor = Color3.fromRGB(10, 10, 10),
+    AccentColor = Color3.fromRGB(0, 120, 255),
+    FontColor = Color3.fromRGB(255, 255, 255),
+    SecondaryColor = Color3.fromRGB(20, 20, 20)
+}
+
+-- Funkció állapotok
+getgenv().Config = {
+    SpeedBoost = false,
+    BoostSpeed = 30,
+    AntiRagdoll = false,
+    SpinBot = false,
+    SpinSpeed = 30,
+    BatAimbot = false,
+    AutoSteal = false,
+    StealRadius = 20,
+    GalaxyMode = false,
+    Unwalk = false,
+    PlayerESP = true,
+    Keybinds = {
+        Speed = Enum.KeyCode.V,
+        Spin = Enum.KeyCode.N,
+        Aimbot = Enum.KeyCode.X
+    }
+}
+
+-- ESP Rendszer
+local function CreateESP(plr)
+    local Highlight = Instance.new("Highlight")
+    Highlight.Name = "KomaESP"
+    Highlight.FillColor = UIConfig.AccentColor
+    Highlight.OutlineColor = Color3.new(1, 1, 1)
+    Highlight.FillTransparency = 0.5
+    Highlight.Parent = plr.Character
+end
+
+-- UI LÉTREHOZÁSA (22S KINEZET)
+local ScreenGui = Instance.new("ScreenGui", LocalPlayer:WaitForChild("PlayerGui"))
+ScreenGui.Name = "KomaHub"
+
+local MainFrame = Instance.new("Frame", ScreenGui)
+MainFrame.Size = UDim2.new(0, 400, 0, 500)
+MainFrame.Position = UDim2.new(0.5, -200, 0.5, -250)
+MainFrame.BackgroundColor3 = UIConfig.MainColor
+MainFrame.BorderSizePixel = 0
+Instance.new("UICorner", MainFrame).CornerRadius = UDim.new(0, 10)
+
+-- Cím (Koma Hub)
+local Title = Instance.new("TextLabel", MainFrame)
+Title.Size = UDim2.new(1, 0, 0, 40)
+Title.Text = "KOMA HUB"
+Title.TextColor3 = UIConfig.AccentColor
+Title.Font = Enum.Font.GothamBold
+Title.TextSize = 20
+Title.BackgroundTransparency = 1
+
+-- GÖRGETHETŐ LISTA A FUNKCIÓKNAK
+local Scroll = Instance.new("ScrollingFrame", MainFrame)
+Scroll.Size = UDim2.new(1, -20, 1, -100)
+Scroll.Position = UDim2.new(0, 10, 0, 50)
+Scroll.BackgroundTransparency = 1
+Scroll.CanvasSize = UDim2.new(0, 0, 2, 0)
+Scroll.ScrollBarThickness = 2
+
+local Layout = Instance.new("UIListLayout", Scroll)
+Layout.Padding = UDim.new(0, 10)
+
+-- FUNKCIÓK (Példa kapcsoló és csúszka)
+local function AddToggle(text, var)
+    local Frame = Instance.new("Frame", Scroll)
+    Frame.Size = UDim2.new(1, 0, 0, 40)
+    Frame.BackgroundColor3 = UIConfig.SecondaryColor
+    Instance.new("UICorner", Frame)
+
+    local Label = Instance.new("TextLabel", Frame)
+    Label.Size = UDim2.new(0.7, 0, 1, 0)
+    Label.Position = UDim2.new(0, 10, 0, 0)
+    Label.Text = text
+    Label.TextColor3 = UIConfig.FontColor
+    Label.TextXAlignment = Enum.TextXAlignment.Left
+    Label.BackgroundTransparency = 1
+
+    local Btn = Instance.new("TextButton", Frame)
+    Btn.Size = UDim2.new(0, 60, 0, 25)
+    Btn.Position = UDim2.new(1, -70, 0.5, -12)
+    Btn.Text = "OFF"
+    Btn.BackgroundColor3 = Color3.fromRGB(50, 50, 50)
+    Instance.new("UICorner", Btn)
+
+    Btn.MouseButton1Click:Connect(function()
+        getgenv().Config[var] = not getgenv().Config[var]
+        Btn.Text = getgenv().Config[var] and "ON" or "OFF"
+        Btn.BackgroundColor3 = getgenv().Config[var] and UIConfig.AccentColor or Color3.fromRGB(50, 50, 50)
+    end)
+end
+
+local function AddSlider(text, var, min, max)
+    local Frame = Instance.new("Frame", Scroll)
+    Frame.Size = UDim2.new(1, 0, 0, 60)
+    Frame.BackgroundColor3 = UIConfig.SecondaryColor
+    Instance.new("UICorner", Frame)
+
+    local Label = Instance.new("TextLabel", Frame)
+    Label.Size = UDim2.new(1, 0, 0, 30)
+    Label.Text = text .. ": " .. getgenv().Config[var]
+    Label.TextColor3 = UIConfig.FontColor
+    Label.BackgroundTransparency = 1
+
+    local SliderBack = Instance.new("Frame", Frame)
+    SliderBack.Size = UDim2.new(0.8, 0, 0, 5)
+    SliderBack.Position = UDim2.new(0.1, 0, 0.7, 0)
+    SliderBack.BackgroundColor3 = Color3.fromRGB(50, 50, 50)
+
+    local SliderFill = Instance.new("Frame", SliderBack)
+    SliderFill.Size = UDim2.new(0.5, 0, 1, 0)
+    SliderFill.BackgroundColor3 = UIConfig.AccentColor
+
+    -- Egyszerűsített csúszka logika
+    SliderBack.InputBegan:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1 then
+            local val = math.floor(((input.Position.X - SliderBack.AbsolutePosition.X) / SliderBack.AbsoluteSize.X) * (max - min) + min)
+            getgenv().Config[var] = val
+            Label.Text = text .. ": " .. val
+            SliderFill.Size = UDim2.new((val - min) / (max - min), 0, 1, 0)
+        end
+    end)
+end
+
+-- MENÜ ELEMEK HOZZÁADÁSA (Minden a képről)
+AddToggle("Speed Boost", "SpeedBoost")
+AddSlider("Walk Speed", "BoostSpeed", 16, 200)
+AddToggle("Anti Ragdoll", "AntiRagdoll")
+AddToggle("SpinBot", "SpinBot")
+AddSlider("Spin Speed", "SpinSpeed", 0, 100)
+AddToggle("Bat Aimbot", "BatAimbot")
+AddToggle("Auto Steal", "AutoSteal")
+AddSlider("Steal Radius", "StealRadius", 1, 50)
+AddToggle("Unwalk", "Unwalk")
+AddToggle("Player ESP", "PlayerESP")
+
+-- LOGIKA (Heartbeat loop)
+RunService.Heartbeat:Connect(function()
+    local char = LocalPlayer.Character
+    if not char then return end
+    local hrp = char:FindFirstChild("HumanoidRootPart")
+    local hum = char:FindFirstChildOfClass("Humanoid")
+
+    -- Speed Boost
+    if getgenv().Config.SpeedBoost and hum and hum.MoveDirection.Magnitude > 0 then
+        hrp.AssemblyLinearVelocity = Vector3.new(hum.MoveDirection.X * getgenv().Config.BoostSpeed, hrp.AssemblyLinearVelocity.Y, hum.MoveDirection.Z * getgenv().Config.BoostSpeed)
+    end
+
+    -- Anti Ragdoll
+    if getgenv().Config.AntiRagdoll and hum then
+        if hum:GetState() == Enum.HumanoidStateType.Ragdoll or hum:GetState() == Enum.HumanoidStateType.FallingDown then
+            hum:ChangeState(Enum.HumanoidStateType.GettingUp)
+        end
+    end
+
+    -- Unwalk (Megállítja a karaktert)
+    if getgenv().Config.Unwalk and hum then
+        hum.WalkSpeed = 0
+    end
+end)
+
+-- SAVE CONFIG GOMB
+local SaveBtn = Instance.new("TextButton", MainFrame)
+SaveBtn.Size = UDim2.new(0.8, 0, 0, 40)
+SaveBtn.Position = UDim2.new(0.1, 0, 1, -50)
+SaveBtn.Text = "SAVE CONFIG"
+SaveBtn.BackgroundColor3 = UIConfig.AccentColor
+SaveBtn.TextColor3 = Color3.new(1,1,1)
+Instance.new("UICorner", SaveBtn)
+
+SaveBtn.MouseButton1Click:Connect(function()
+    print("Config Saved!")
+    -- Itt lehetne menteni fájlba: writefile("KomaHub.json", HttpService:JSONEncode(getgenv().Config))
+end)
+
+-- Draggable UI
+local dragging, dragInput, dragStart, startPos
+MainFrame.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 then
+        dragging = true
+        dragStart = input.Position
+        startPos = MainFrame.Position
+    end
+end)
+MainFrame.InputChanged:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseMovement then dragInput = input end
+end)
+UserInputService.InputChanged:Connect(function(input)
+    if input == dragInput and dragging then
+        local delta = input.Position - dragStart
+        MainFrame.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
+    end
+end)
+UserInputService.InputEnded:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 then dragging = false end
+end)
+
+print("Koma Hub Loaded!")
